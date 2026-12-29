@@ -143,3 +143,32 @@ test('CrosshairConfiguration handles player color flags in constructor, override
     assert.equal(jsonOverridden.placedBorderPlayerColor, false);
 });
 
+test('CrosshairConfiguration falls back to default/inherited file paths when configured file strings are blank', () => {
+    const fromBlank = CrosshairConfiguration.fromSource({
+        itemName: 'DEFAULT',
+        circleFile: '   ',
+        coneFile: '',
+        rayFile: '',
+        rectangleFile: '',
+        lineFile: ''
+    });
+    assert.equal(fromBlank.circleFile, 'eskie.crosshair.circle.fantasy_01.white');
+    assert.equal(fromBlank.coneFile, 'eskie.crosshair.cone.thin.fantasy_01.white');
+    assert.equal(fromBlank.rayFile, 'eskie.crosshair.ray.fantasy_01.white');
+    assert.equal(fromBlank.rectangleFile, 'eskie.crosshair.rectangle.fantasy_01.white');
+    assert.equal(fromBlank.lineFile, 'eskie.crosshair.line.generic_01.white');
+
+    const base = CrosshairConfiguration.fromSource({
+        itemName: 'Delayed Blast Fireball',
+        circleFile: 'jb2a.fireball.orange',
+        lineFile: 'jb2a.line.orange'
+    });
+    const overridden = base.overrideWith({
+        enableAnimation: true,
+        circleFile: '',
+        lineFile: '  '
+    });
+    assert.equal(overridden.circleFile, 'jb2a.fireball.orange');
+    assert.equal(overridden.lineFile, 'jb2a.line.orange');
+});
+

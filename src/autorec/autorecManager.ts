@@ -2,7 +2,7 @@ import { MODULE_ID } from '../lib/constants.js';
 import { log } from '../lib/logger.js';
 import { adapter } from '../adapter/index.js';
 import { socketlib } from '../integration/index.js';
-import { localize, notify, getUserColor } from '../lib/utils.js';
+import { localize, notify, getUserColor, nonEmptyString } from '../lib/utils.js';
 import { buildExportPackage, validateImportPackage as exchangeValidateImportPackage, analyzeImportDiff as exchangeAnalyzeImportDiff, triggerFileDownload } from './autorecExchange.js';
 import { AutorecImportDialog } from './autorecImportDialog.js';
 import { ModuleAutorecManager } from './moduleAutorecManager.js';
@@ -255,11 +255,11 @@ export class AutorecManager {
         const broadcast = Boolean(baseConfig.broadcast ?? optionsRaw.broadcast ?? DEFAULT_AUTOREC_ENTRY.broadcast ?? true);
         const sourceModule = String(baseConfig.sourceModule ?? baseConfig.module ?? "world").trim();
 
-        const circleFile = String(baseConfig.circleFile ?? fileRaw.circle ?? DEFAULT_AUTOREC_ENTRY.circleFile).trim();
-        const coneFile = String(baseConfig.coneFile ?? fileRaw.cone ?? DEFAULT_AUTOREC_ENTRY.coneFile).trim();
-        const rayFile = String(baseConfig.rayFile ?? fileRaw.ray ?? DEFAULT_AUTOREC_ENTRY.rayFile).trim();
-        const rectangleFile = String(baseConfig.rectangleFile ?? baseConfig.squareFile ?? fileRaw.rectangle ?? fileRaw.square ?? DEFAULT_AUTOREC_ENTRY.rectangleFile).trim();
-        const lineFile = String(baseConfig.lineFile ?? fileRaw.line ?? DEFAULT_AUTOREC_ENTRY.lineFile).trim();
+        const circleFile = nonEmptyString(baseConfig.circleFile) ?? nonEmptyString(fileRaw.circle) ?? DEFAULT_AUTOREC_ENTRY.circleFile;
+        const coneFile = nonEmptyString(baseConfig.coneFile) ?? nonEmptyString(fileRaw.cone) ?? DEFAULT_AUTOREC_ENTRY.coneFile;
+        const rayFile = nonEmptyString(baseConfig.rayFile) ?? nonEmptyString(fileRaw.ray) ?? DEFAULT_AUTOREC_ENTRY.rayFile;
+        const rectangleFile = nonEmptyString(baseConfig.rectangleFile) ?? nonEmptyString(baseConfig.squareFile) ?? nonEmptyString(fileRaw.rectangle) ?? nonEmptyString(fileRaw.square) ?? DEFAULT_AUTOREC_ENTRY.rectangleFile;
+        const lineFile = nonEmptyString(baseConfig.lineFile) ?? nonEmptyString(fileRaw.line) ?? DEFAULT_AUTOREC_ENTRY.lineFile;
 
         const stickToToken = String(baseConfig.stickToToken ?? optionsRaw.attachMode ?? DEFAULT_AUTOREC_ENTRY.stickToToken);
         const showLine = Boolean(baseConfig.showLine ?? optionsRaw.showLine ?? DEFAULT_AUTOREC_ENTRY.showLine);
@@ -899,10 +899,10 @@ export class AutorecManager {
             const isLocal = Boolean((handlerOrConfig as any)?.local) || !this.persistedItemNames.has(itemName);
 
             const isDefault = Boolean(config.isDefault);
-            const circleFile = config.circleFile ?? DEFAULT_AUTOREC_ENTRY.circleFile;
-            const coneFile = config.coneFile ?? DEFAULT_AUTOREC_ENTRY.coneFile;
-            const rayFile = config.rayFile ?? DEFAULT_AUTOREC_ENTRY.rayFile;
-            const rectangleFile = config.rectangleFile ?? config.squareFile ?? DEFAULT_AUTOREC_ENTRY.rectangleFile;
+            const circleFile = nonEmptyString(config.circleFile) ?? DEFAULT_AUTOREC_ENTRY.circleFile;
+            const coneFile = nonEmptyString(config.coneFile) ?? DEFAULT_AUTOREC_ENTRY.coneFile;
+            const rayFile = nonEmptyString(config.rayFile) ?? DEFAULT_AUTOREC_ENTRY.rayFile;
+            const rectangleFile = nonEmptyString(config.rectangleFile) ?? nonEmptyString(config.squareFile) ?? DEFAULT_AUTOREC_ENTRY.rectangleFile;
 
             const unitFt = localize("BBC.Units.Feet", "ft");
             const distVal = config.distance ?? null;
@@ -929,7 +929,7 @@ export class AutorecManager {
             const distance = config.distance ?? "";
             const width = config.width ?? "";
             const angle = config.angle ?? "";
-            const lineFile = config.lineFile ?? DEFAULT_AUTOREC_ENTRY.lineFile;
+            const lineFile = nonEmptyString(config.lineFile) ?? DEFAULT_AUTOREC_ENTRY.lineFile;
             const borderColor = config.borderColor ?? DEFAULT_AUTOREC_ENTRY.borderColor;
             const borderAlpha = config.borderAlpha ?? DEFAULT_AUTOREC_ENTRY.borderAlpha;
             const borderPlayerColor = Boolean(config.borderPlayerColor);

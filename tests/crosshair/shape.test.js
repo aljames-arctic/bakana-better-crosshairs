@@ -1581,6 +1581,87 @@ test('REGRESSION: Attached ray shape.move calculates anchor point and updates di
     assert.equal(shape.direction, 0, 'Shape direction must point directly right (0 deg)');
 });
 
+test('REGRESSION: CircleCrosshairShape.playGraphicEffect never passes undefined to Sequencer .file() when lineFile is blank or unresolved', async () => {
+    const { CircleCrosshairShape } = await import('../../src/crosshair/circle.js');
+    const mockDocument = { x: 0, y: 0 };
+    const mockPlaceable = { x: 0, y: 0, document: mockDocument };
+    const mockToken = { name: "NPC Caster", center: { x: 50, y: 50 } };
+
+    const spawnedEffects = [];
+    class MockEffectBuilder {
+        constructor() { this.props = {}; }
+        name(val) { this.props.name = val; return this; }
+        file(val) { this.props.file = val; return this; }
+        atLocation(val) { this.props.atLocation = val; return this; }
+        attachTo(val) { this.props.attachTo = val; return this; }
+        stretchTo(val, opts) { this.props.stretchTo = val; return this; }
+        size(val, opts) { this.props.size = val; return this; }
+        anchor(val) { this.props.anchor = val; return this; }
+        opacity(val) { this.props.opacity = val; return this; }
+        aboveLighting() { return this; }
+        belowTokens() { return this; }
+        rotate(val) { this.props.rotate = val; return this; }
+        locally() { return this; }
+        persist() { return this; }
+    }
+
+    const origSequence = globalThis.Sequence;
+    try {
+        globalThis.Sequence = class {
+            wait() { return this; }
+            effect() {
+                const builder = new MockEffectBuilder();
+                spawnedEffects.push(builder.props);
+                return builder;
+            }
+            play() { return Promise.resolve(); }
+        };
+
+        // 1. Blank lineFile falls back to default line asset while preserving 30ft circle graphic
+        const shapeBlankLine = new CircleCrosshairShape(mockPlaceable, {
+            id: "DEFAULT",
+            radius: 30,
+            token: mockToken,
+            stickToToken: false,
+            showLine: true,
+            lineFile: "",
+            file: "eskie.crosshair.circle.fantasy_01.white"
+        });
+
+        await shapeBlankLine.playGraphicEffect({ x: 300, y: 300 });
+        for (const eff of spawnedEffects) {
+            assert.equal(typeof eff.file, "string", `Effect "${eff.name}" must pass a string to .file()`);
+            assert.ok(eff.file.length > 0, `Effect "${eff.name}" must pass a non-empty file path`);
+        }
+        const main30ft = spawnedEffects.find(e => e.name === "DEFAULT");
+        assert.ok(main30ft, "Main circle effect must play");
+        assert.equal(main30ft.file, "eskie.crosshair.circle.fantasy_01.white.no_base.radius_30ft");
+        const lineEff = spawnedEffects.find(e => e.name === "DEFAULT-line");
+        assert.ok(lineEff, "Origin stretch line effect must play using default line asset");
+
+        // 2. If lineFile getter still returns undefined, line effect is skipped without passing undefined to .file()
+        spawnedEffects.length = 0;
+        const shapeUnresolvedLine = new CircleCrosshairShape(mockPlaceable, {
+            id: "DEFAULT",
+            radius: 20,
+            token: mockToken,
+            stickToToken: false,
+            showLine: true,
+            file: "eskie.crosshair.circle.fantasy_01.white"
+        });
+        Object.defineProperty(shapeUnresolvedLine, "lineFile", { get: () => undefined });
+
+        await shapeUnresolvedLine.playGraphicEffect({ x: 300, y: 300 });
+        const skippedLine = spawnedEffects.find(e => e.name === "DEFAULT-line");
+        assert.equal(skippedLine, undefined, "Line effect must be skipped when lineFile resolves to undefined");
+        const main20ft = spawnedEffects.find(e => e.name === "DEFAULT");
+        assert.ok(main20ft, "Main 20ft circle effect must still play when line effect is skipped");
+        assert.equal(main20ft.file, "eskie.crosshair.circle.fantasy_01.white.no_base.radius_20ft");
+    } finally {
+        globalThis.Sequence = origSequence;
+    }
+});
+
 
 
 

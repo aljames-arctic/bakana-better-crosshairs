@@ -1,5 +1,6 @@
 import { MODULE_ID } from "../lib/constants.js";
 import { log } from "../lib/logger.js";
+import { nonEmptyString } from "../lib/utils.js";
 import { adapter } from "../adapter/index.js";
 import { DEFAULT_AUTOREC_ENTRY } from "./autorecManager.js";
 import { autorecCompatibilityUpdate } from "./autorecMigration.js";
@@ -115,12 +116,12 @@ export function sanitizeEntryForExchange(entry: any) {
             persist
         },
         file: {
-            circle: String(fileRaw.circle ?? raw.circleFile ?? DEFAULT_AUTOREC_ENTRY.circleFile),
-            cone: String(fileRaw.cone ?? raw.coneFile ?? DEFAULT_AUTOREC_ENTRY.coneFile),
-            ray: String(fileRaw.ray ?? raw.rayFile ?? DEFAULT_AUTOREC_ENTRY.rayFile),
-            rectangle: String(fileRaw.rectangle ?? fileRaw.square ?? raw.rectangleFile ?? raw.squareFile ?? DEFAULT_AUTOREC_ENTRY.rectangleFile),
-            square: String(fileRaw.rectangle ?? fileRaw.square ?? raw.rectangleFile ?? raw.squareFile ?? DEFAULT_AUTOREC_ENTRY.rectangleFile),
-            line: String(fileRaw.line ?? raw.lineFile ?? DEFAULT_AUTOREC_ENTRY.lineFile)
+            circle: nonEmptyString(fileRaw.circle) ?? nonEmptyString(raw.circleFile) ?? DEFAULT_AUTOREC_ENTRY.circleFile,
+            cone: nonEmptyString(fileRaw.cone) ?? nonEmptyString(raw.coneFile) ?? DEFAULT_AUTOREC_ENTRY.coneFile,
+            ray: nonEmptyString(fileRaw.ray) ?? nonEmptyString(raw.rayFile) ?? DEFAULT_AUTOREC_ENTRY.rayFile,
+            rectangle: nonEmptyString(fileRaw.rectangle) ?? nonEmptyString(fileRaw.square) ?? nonEmptyString(raw.rectangleFile) ?? nonEmptyString(raw.squareFile) ?? DEFAULT_AUTOREC_ENTRY.rectangleFile,
+            square: nonEmptyString(fileRaw.rectangle) ?? nonEmptyString(fileRaw.square) ?? nonEmptyString(raw.rectangleFile) ?? nonEmptyString(raw.squareFile) ?? DEFAULT_AUTOREC_ENTRY.rectangleFile,
+            line: nonEmptyString(fileRaw.line) ?? nonEmptyString(raw.lineFile) ?? DEFAULT_AUTOREC_ENTRY.lineFile
         },
         preview: {
             fill: {

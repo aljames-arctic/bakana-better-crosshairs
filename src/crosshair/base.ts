@@ -1,7 +1,7 @@
 import { MODULE_ID, BROADCAST_INTERVAL_MS } from "../lib/constants.js";
 import { closest } from "../lib/filemanager.js";
 import { log } from "../lib/logger.js";
-import { getUserColor } from "../lib/utils.js";
+import { getUserColor, nonEmptyString } from "../lib/utils.js";
 import { adapter } from "../adapter/index.js";
 import { resolveCrosshairPlacement, attachWheelRotation, detachWheelRotation, shouldStickToToken, alignCrosshairAndEffects, getGridSnapMode, snapCoordinates, activePlacementTracker } from "./util.js";
 import { CrosshairController } from "./crosshairController.js";
@@ -133,20 +133,22 @@ export class BaseCrosshairShape {
             ? 0
             : (config.fillAlpha ?? DEFAULT_AUTOREC_ENTRY.fillAlpha);
         this.showLine = config.showLine !== false;
-        this._rawLineFile = config.lineFile ?? "eskie.crosshair.line.generic_01.white";
+        this._rawLineFile = nonEmptyString(config.lineFile) ?? DEFAULT_AUTOREC_ENTRY.lineFile;
         this.showItemIcon = config.showItemIcon !== false;
         this.broadcast = config.broadcast !== false;
 
-        const resolveItemIcon = (cfg: any, document: any) => {
-            if (cfg?.icon) return cfg.icon;
-            if (cfg?.item?.img) return cfg.item.img;
-            if (cfg?.activity?.img) return cfg.activity.img;
-            if (cfg?.scope?.item?.img) return cfg.scope.item.img;
-            if (document?.item?.img) return document.item.img;
+        const resolveItemIcon = (cfg: any, document: any): string | null => {
+            const directIcon =
+                nonEmptyString(cfg?.icon) ??
+                nonEmptyString(cfg?.item?.img) ??
+                nonEmptyString(cfg?.activity?.img) ??
+                nonEmptyString(cfg?.scope?.item?.img) ??
+                nonEmptyString(document?.item?.img);
+            if (directIcon) return directIcon;
             const origin = document?.flags?.dnd5e?.origin ?? document?.flags?.["midi-qol"]?.origin;
             if (origin) {
                 const fromUuid = adapter.crosshair.fromUuidSync(origin) as any;
-                if (fromUuid?.img) return fromUuid.img;
+                return nonEmptyString(fromUuid?.img) ?? null;
             }
             return null;
         };
@@ -331,8 +333,9 @@ export class BaseCrosshairShape {
         const seq = new Sequence().wait(50);
 
         const { widthPx, heightPx, factor, gridUnits } = this.getGraphicDimensions();
-        const effectFile = this.getGraphicFile();
-        const hasIcon = Boolean(this.showItemIcon && this.icon);
+        const effectFile = nonEmptyString(this.getGraphicFile()) ?? "";
+        const iconFile = nonEmptyString(this.icon) ?? "";
+        const hasIcon = Boolean(this.showItemIcon && iconFile);
 
         if (!effectFile && !hasIcon) {
             log.debug(`BaseCrosshairShape.playGraphicEffect | No valid graphic file or icon for "${this.id}". Skipping effect.`);
@@ -347,14 +350,19 @@ export class BaseCrosshairShape {
             : { x: curX, y: curY };
 
         if (this.type === "circle" && this.token && this.showLine && !this.stickToToken) {
-            seq.effect()
-                .name(`${this.id}-line`)
-                .file(this.lineFile)
-                .attachTo(this.token)
-                .stretchTo(crosshair, { attachTo: true })
-                .opacity(0.8)
-                .locally()
-                .persist();
+            const lineFile = nonEmptyString(this.lineFile) ?? "";
+            if (lineFile) {
+                seq.effect()
+                    .name(`${this.id}-line`)
+                    .file(lineFile)
+                    .attachTo(this.token)
+                    .stretchTo(crosshair, { attachTo: true })
+                    .opacity(0.8)
+                    .locally()
+                    .persist();
+            } else {
+                log.debug(`BaseCrosshairShape.playGraphicEffect | No valid line file for "${this.id}". Skipping line effect.`);
+            }
         }
 
         const isCircleAttached = isSticky && Boolean(this.token) && this.type === "circle";
@@ -396,7 +404,7 @@ export class BaseCrosshairShape {
 
             const iconEffect = seq.effect()
                 .name(`${this.id}-icon`)
-                .file(this.icon);
+                .file(iconFile);
 
             if (isCircleAttached) {
                 iconEffect.attachTo(this.token);
@@ -421,17 +429,18 @@ export class BaseCrosshairShape {
      * Must be overridden by subclasses or provided via config.
      * @returns {string} Fully resolved file path or asset key
      */
-    getGraphicFile() {
-        return this._getGraphicFile();
+    getGraphicFile(): string {
+        return nonEmptyString(this._getGraphicFile()) ?? "";
     }
 
     /**
      * Protected hook to resolve graphic asset path or Sequencer key for subclass graphics.
      * @protected
-     * @returns {string}
+     * @returns {string | undefined}
      */
-    _getGraphicFile() {
-        if (this.config.file) return closest(this.config.file);
+    _getGraphicFile(): string | undefined {
+        const rawFile = nonEmptyString(this.config.file);
+        if (rawFile) return closest(rawFile);
         return "";
     }
 

@@ -61,5 +61,15 @@ export function getUserColor(fallback = "#000000"): string {
     return (str && str !== "[object Object]") ? str : fallback;
 }
 
+/**
+ * Extract a trimmed non-empty string, or undefined if the value is missing, blank, or not a string.
+ * @param {unknown} value - Candidate string value
+ * @returns {string | undefined} Trimmed non-empty string or undefined
+ */
+export function nonEmptyString(value: unknown): string | undefined {
+    const trimmed = (value as { trim?: () => string } | null | undefined)?.trim?.();
+    return trimmed ? trimmed : undefined;
+}
+
 export { notify } from "./logger.js";
 

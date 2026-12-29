@@ -1,6 +1,7 @@
 import { MODULE_ID, BROADCAST_INTERVAL_MS, REMOTE_CROSSHAIR_TIMEOUT_MS } from "../lib/constants.js";
 import { socketlib } from "../integration/socketlib.js";
 import { log } from "../lib/logger.js";
+import { nonEmptyString } from "../lib/utils.js";
 import { adapter } from "../adapter/index.js";
 import { alignCrosshairAndEffects, _calculateAngleFromOrigin } from "./util.js";
 import { CrosshairController, attachCrosshairToToken, getShapeClasses } from "./crosshairController.js";
@@ -315,8 +316,8 @@ export class RemoteCrosshairVisual {
 
         if (!Sequencer) return;
 
-        const effectFile = this.shape?.getGraphicFile?.() ?? this.config.file;
-        const iconFile = this.icon;
+        const effectFile = nonEmptyString(this.shape?.getGraphicFile?.() ?? this.config.file) ?? "";
+        const iconFile = nonEmptyString(this.icon) ?? "";
         const hasIcon = Boolean(this.showItemIcon && iconFile);
 
         if (!effectFile && !hasIcon) return;

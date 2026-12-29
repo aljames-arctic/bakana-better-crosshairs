@@ -1,6 +1,7 @@
 import { log } from "../lib/logger.js";
 import { adapter } from "../adapter/index.js";
 import { resolveCircleAsset, resolveRectangleAsset } from "./assetResolvers.js";
+import { nonEmptyString } from "../lib/utils.js";
 import { closest } from "../lib/filemanager.js";
 
 /**
@@ -85,7 +86,7 @@ export class PersistedAnimationManager {
 
         switch (shapeType) {
             case "cone": {
-                effectFile = bbcFlags.coneFile ?? "eskie.crosshair.cone.thin.fantasy_01.white.full";
+                effectFile = nonEmptyString(bbcFlags.coneFile) ?? "eskie.crosshair.cone.thin.fantasy_01.white.full";
                 const dist = detected.distance ?? 30;
                 const angle = detected.angle ?? 53.13;
                 const rad = (angle * Math.PI) / 180;
@@ -97,7 +98,7 @@ export class PersistedAnimationManager {
                 break;
             }
             case "ray": {
-                effectFile = bbcFlags.rayFile ?? "eskie.crosshair.ray.fantasy_01.white";
+                effectFile = nonEmptyString(bbcFlags.rayFile) ?? "eskie.crosshair.ray.fantasy_01.white";
                 const dist = detected.distance ?? 30;
                 const width = detected.width ?? 5;
                 widthPx = dist * pxPerFoot;
@@ -127,7 +128,7 @@ export class PersistedAnimationManager {
             }
         }
 
-        const resolvedFile = closest(effectFile);
+        const resolvedFile = nonEmptyString(closest(effectFile)) ?? "";
         if (!resolvedFile) {
             log.debug(`PersistedAnimationManager | Could not resolve file for ${effectFile}.`);
             return;

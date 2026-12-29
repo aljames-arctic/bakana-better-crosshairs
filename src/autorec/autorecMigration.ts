@@ -3,6 +3,7 @@
  * Isolated in a separate file so it can be cleanly excised once legacy beta versions are sunset.
  */
 import { log } from "../lib/logger.js";
+import { nonEmptyString } from "../lib/utils.js";
 import { DEFAULT_AUTOREC_ENTRY } from "./autorecManager.js";
 import { AUTOREC_EXCHANGE_VERSION } from "./autorecExchange.js";
 
@@ -25,11 +26,11 @@ export function migrateV1ToV2Entry(legacyEntry: any) {
 
     // File mapping: circleFile/coneFile/... -> file.{circle, cone, ...}
     const fileObj = legacyEntry.file ?? {};
-    const circle = String(fileObj.circle ?? legacyEntry.circleFile ?? DEFAULT_AUTOREC_ENTRY.circleFile);
-    const cone = String(fileObj.cone ?? legacyEntry.coneFile ?? DEFAULT_AUTOREC_ENTRY.coneFile);
-    const ray = String(fileObj.ray ?? legacyEntry.rayFile ?? DEFAULT_AUTOREC_ENTRY.rayFile);
-    const rectangle = String(fileObj.rectangle ?? fileObj.square ?? legacyEntry.rectangleFile ?? legacyEntry.squareFile ?? DEFAULT_AUTOREC_ENTRY.rectangleFile);
-    const line = String(fileObj.line ?? legacyEntry.lineFile ?? DEFAULT_AUTOREC_ENTRY.lineFile);
+    const circle = nonEmptyString(fileObj.circle) ?? nonEmptyString(legacyEntry.circleFile) ?? DEFAULT_AUTOREC_ENTRY.circleFile;
+    const cone = nonEmptyString(fileObj.cone) ?? nonEmptyString(legacyEntry.coneFile) ?? DEFAULT_AUTOREC_ENTRY.coneFile;
+    const ray = nonEmptyString(fileObj.ray) ?? nonEmptyString(legacyEntry.rayFile) ?? DEFAULT_AUTOREC_ENTRY.rayFile;
+    const rectangle = nonEmptyString(fileObj.rectangle) ?? nonEmptyString(fileObj.square) ?? nonEmptyString(legacyEntry.rectangleFile) ?? nonEmptyString(legacyEntry.squareFile) ?? DEFAULT_AUTOREC_ENTRY.rectangleFile;
+    const line = nonEmptyString(fileObj.line) ?? nonEmptyString(legacyEntry.lineFile) ?? DEFAULT_AUTOREC_ENTRY.lineFile;
 
     // Options mapping: stickToToken -> options.attachMode, etc.
     const optionsObj = legacyEntry.options ?? {};

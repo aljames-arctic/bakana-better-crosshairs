@@ -1,5 +1,5 @@
 import { DEFAULT_AUTOREC_ENTRY } from "./autorecManager.js";
-import { getUserColor } from "../lib/utils.js";
+import { getUserColor, nonEmptyString } from "../lib/utils.js";
 
 /**
  * Canonical domain model representing a fully resolved crosshair placement and animation configuration.
@@ -123,11 +123,11 @@ export class CrosshairConfiguration {
         const macro = source.macro ?? {};
 
         // Animation shape filepaths
-        this.circleFile = String(source.circleFile ?? file.circle ?? defaults.circleFile).trim();
-        this.coneFile = String(source.coneFile ?? file.cone ?? defaults.coneFile).trim();
-        this.rayFile = String(source.rayFile ?? file.ray ?? defaults.rayFile).trim();
-        this.rectangleFile = String(source.rectangleFile ?? source.squareFile ?? file.rectangle ?? file.square ?? defaults.rectangleFile).trim();
-        this.lineFile = String(source.lineFile ?? file.line ?? defaults.lineFile).trim();
+        this.circleFile = nonEmptyString(source.circleFile) ?? nonEmptyString(file.circle) ?? defaults.circleFile;
+        this.coneFile = nonEmptyString(source.coneFile) ?? nonEmptyString(file.cone) ?? defaults.coneFile;
+        this.rayFile = nonEmptyString(source.rayFile) ?? nonEmptyString(file.ray) ?? defaults.rayFile;
+        this.rectangleFile = nonEmptyString(source.rectangleFile) ?? nonEmptyString(source.squareFile) ?? nonEmptyString(file.rectangle) ?? nonEmptyString(file.square) ?? defaults.rectangleFile;
+        this.lineFile = nonEmptyString(source.lineFile) ?? nonEmptyString(file.line) ?? defaults.lineFile;
 
         // Lock to Token option ("true" | "false" | "default")
         this.stickToToken = String(source.stickToToken ?? options.attachMode ?? defaults.stickToToken);
@@ -278,10 +278,10 @@ export class CrosshairConfiguration {
         if (isAnimOverride) {
             merged.enabled = customSource.enabled !== false;
             merged.enableAnimation = true;
-            merged.circleFile = customSource.circleFile ?? this.circleFile;
-            merged.coneFile = customSource.coneFile ?? this.coneFile;
-            merged.rayFile = customSource.rayFile ?? this.rayFile;
-            merged.rectangleFile = customSource.rectangleFile ?? customSource.squareFile ?? this.rectangleFile;
+            merged.circleFile = nonEmptyString(customSource.circleFile) ?? this.circleFile;
+            merged.coneFile = nonEmptyString(customSource.coneFile) ?? this.coneFile;
+            merged.rayFile = nonEmptyString(customSource.rayFile) ?? this.rayFile;
+            merged.rectangleFile = nonEmptyString(customSource.rectangleFile) ?? nonEmptyString(customSource.squareFile) ?? this.rectangleFile;
 
             const stickToTokenVal = String(customSource.stickToToken ?? "default");
             merged.stickToToken = stickToTokenVal !== "default" ? stickToTokenVal : this.stickToToken;
@@ -290,7 +290,7 @@ export class CrosshairConfiguration {
             merged.showRange = Boolean(customSource.showRange ?? this.showRange);
             merged.showItemIcon = Boolean(customSource.showItemIcon ?? this.showItemIcon);
             merged.limitRange = Boolean(customSource.limitRange ?? this.limitRange);
-            merged.lineFile = customSource.lineFile ?? this.lineFile;
+            merged.lineFile = nonEmptyString(customSource.lineFile) ?? this.lineFile;
         }
 
         if (isPreviewOverride) {

@@ -554,6 +554,7 @@ export class ItemCrosshairConfigApplication extends BaseCrosshairMenuApplication
             coneFile: String(formData.get("coneFile") ?? "").trim(),
             rayFile: String(formData.get("rayFile") ?? "").trim(),
             rectangleFile: String(formData.get("rectangleFile") ?? formData.get("squareFile") ?? "").trim(),
+            lineFile: String(formData.get("lineFile") ?? "").trim(),
             stickToToken: String(formData.get("stickToToken") ?? "default"),
             showLine: formData.get("showLine") === "on",
             showRange: formData.get("showRange") === "on",
