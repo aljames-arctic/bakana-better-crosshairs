@@ -1955,21 +1955,31 @@ export class BaseFoundryVTTAdapter {
         const doc = target.document ? target.document : target;
 
         if (doc.flags?.bbc && (!userId || userId === game?.user?.id)) {
+            const bbcFlags = doc.flags.bbc;
             const flagUpdates: Record<string, any> = {};
-            if (changed.fillColor !== undefined) flagUpdates.placedFillColor = changed.fillColor;
-            if (changed.color !== undefined) flagUpdates.placedFillColor = changed.color;
-            if (changed.borderColor !== undefined) flagUpdates.placedBorderColor = changed.borderColor;
-            if (changed.fillAlpha !== undefined) flagUpdates.placedFillAlpha = changed.fillAlpha;
-            if (changed.borderAlpha !== undefined) flagUpdates.placedBorderAlpha = changed.borderAlpha;
-            if (changed.alpha !== undefined) flagUpdates.placedFillAlpha = changed.alpha;
+            if (changed.fillColor !== undefined && changed.fillColor !== bbcFlags.placedFillColor) flagUpdates.placedFillColor = changed.fillColor;
+            if (changed.color !== undefined && changed.color !== bbcFlags.placedFillColor) flagUpdates.placedFillColor = changed.color;
+            if (changed.borderColor !== undefined && changed.borderColor !== bbcFlags.placedBorderColor) flagUpdates.placedBorderColor = changed.borderColor;
+            if (changed.fillAlpha !== undefined && changed.fillAlpha !== bbcFlags.placedFillAlpha) flagUpdates.placedFillAlpha = changed.fillAlpha;
+            if (changed.borderAlpha !== undefined && changed.borderAlpha !== bbcFlags.placedBorderAlpha) flagUpdates.placedBorderAlpha = changed.borderAlpha;
+            if (changed.alpha !== undefined && changed.alpha !== bbcFlags.placedFillAlpha) flagUpdates.placedFillAlpha = changed.alpha;
 
             if (Object.keys(flagUpdates).length > 0) {
-                await doc.setFlag?.("bbc", flagUpdates);
+                await doc.update?.({ flags: { bbc: flagUpdates } });
             }
         }
 
         if (!userId || userId === game?.user?.id) {
-            await PersistedAnimationManager.syncPersistedAnimation(doc);
+            const changedKeys = Object.keys(changed ?? {}).filter(k => k !== "_id");
+            const visualKeys = new Set(["x", "y", "direction", "distance", "width", "angle", "t", "shapes", "hidden", "elevation", "rotation", "radius"]);
+            const hasBbcFlagChange = Boolean(changed?.flags && ("bbc" in changed.flags || "-=bbc" in changed.flags));
+            const hasRelevantChange = changedKeys.length === 0
+                || hasBbcFlagChange
+                || changedKeys.some(k => visualKeys.has(k));
+
+            if (hasRelevantChange) {
+                await PersistedAnimationManager.syncPersistedAnimation(doc);
+            }
         }
     }
 

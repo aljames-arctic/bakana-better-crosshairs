@@ -127,9 +127,121 @@ test('PersistedAnimationManager creates, updates, and ends persistent Sequencer 
         assert.equal(playedEffects[1]._rotation, -90);
 
         // 3. End persistent animation
-        PersistedAnimationManager.endPersistedAnimation(mockDoc);
+        await PersistedAnimationManager.endPersistedAnimation(mockDoc);
         assert.ok(endedEffects.some(e => e.name === 'bbc-persisted-tmpl-12345'));
     } finally {
         globalThis.Sequencer = origSequencer;
+        PersistedAnimationManager.clearState();
+    }
+});
+
+test('REGRESSION: PersistedAnimationManager rounds floating-point circle radius epsilon and skips redundant recreation on unrelated template flag updates', async () => {
+    PersistedAnimationManager.clearState();
+    const playedEffects = [];
+    const endedEffects = [];
+    const lifecycleEvents = [];
+
+    const origSequence = globalThis.Sequence;
+    const origSequencer = globalThis.Sequencer;
+
+    globalThis.Sequence = class MockSequence {
+        constructor() { this._effect = null; }
+        effect() {
+            const eff = {
+                _name: '',
+                _file: '',
+                _location: null,
+                _rotation: 0,
+                _anchor: null,
+                _size: null,
+                name(n) { this._name = n; return this; },
+                file(f) { this._file = f; return this; },
+                atLocation(loc) { this._location = loc; return this; },
+                rotate(r) { this._rotation = r; return this; },
+                anchor(a) { this._anchor = a; return this; },
+                size(s, opts) { this._size = s; return this; },
+                opacity() { return this; },
+                belowTokens() { return this; },
+                persist() { return this; }
+            };
+            this._effect = eff;
+            return eff;
+        }
+        async play() {
+            if (this._effect) {
+                lifecycleEvents.push(`play:${this._effect._name}`);
+                playedEffects.push(this._effect);
+            }
+            return this;
+        }
+    };
+
+    try {
+        const liveEffects = [];
+        globalThis.Sequencer = {
+            ...origSequencer,
+            EffectManager: {
+                getEffects({ name }) {
+                    return liveEffects.filter(e => e.name === name);
+                },
+                async endEffects(opts) {
+                    lifecycleEvents.push(`end:${opts.name}`);
+                    endedEffects.push(opts);
+                    await Promise.resolve();
+                    for (let i = liveEffects.length - 1; i >= 0; i--) {
+                        if (liveEffects[i].name === opts.name) liveEffects.splice(i, 1);
+                    }
+                }
+            }
+        };
+
+        const v13 = new FoundryVTTV13Adapter();
+        const mockDoc = {
+            id: 'dbf-tmpl-1',
+            x: 1650,
+            y: 1625,
+            direction: 0,
+            distance: 20.000001,
+            t: 'circle',
+            flags: {
+                bbc: {
+                    persist: true,
+                    circleFile: 'eskie.crosshair.circle.fantasy_01.white'
+                }
+            },
+            update: async () => {}
+        };
+
+        // 1. Initial creation resolves 20.000001 -> radius_20ft (not radius_30ft)
+        await v13.handleCreateDocument(mockDoc, {}, 'test-user');
+        assert.equal(playedEffects.length, 1);
+        assert.equal(playedEffects[0]._file, 'eskie.crosshair.circle.fantasy_01.white.no_base.radius_20ft');
+        liveEffects.push({ name: playedEffects[0]._name });
+
+        // 2. MidiQOL / dnd5e flag update must NOT tear down or recreate the persisted effect
+        await v13.handleUpdateDocument(
+            mockDoc,
+            { _id: 'dbf-tmpl-1', flags: { 'midi-qol': { itemUuid: 'Item.123' } } },
+            {},
+            'test-user'
+        );
+        assert.equal(playedEffects.length, 1, 'Unrelated flag update must not recreate persisted effect');
+
+        // 3. Redundant direct sync with identical visual state must also skip recreation
+        await PersistedAnimationManager.syncPersistedAnimation(mockDoc);
+        assert.equal(playedEffects.length, 1, 'Identical visual state sync must not recreate persisted effect');
+
+        // 4. Actual position change awaits endEffects before playing the replacement effect
+        lifecycleEvents.length = 0;
+        mockDoc.x = 1850;
+        await v13.handleUpdateDocument(mockDoc, { _id: 'dbf-tmpl-1', x: 1850 }, {}, 'test-user');
+        assert.equal(playedEffects.length, 2, 'Position update must recreate persisted effect at new coordinates');
+        const endIdx = lifecycleEvents.indexOf('end:bbc-persisted-dbf-tmpl-1');
+        const playIdx = lifecycleEvents.indexOf('play:bbc-persisted-dbf-tmpl-1');
+        assert.ok(endIdx !== -1 && playIdx !== -1 && endIdx < playIdx, 'endEffects must complete before replacement play');
+    } finally {
+        globalThis.Sequence = origSequence;
+        globalThis.Sequencer = origSequencer;
+        PersistedAnimationManager.clearState();
     }
 });

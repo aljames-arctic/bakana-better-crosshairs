@@ -651,6 +651,7 @@ export class BaseCrosshairShape {
         if (this.controller) this.controller.stop();
         this.stopBroadcasting("placed");
         this._destroyRangeText();
+        const endTasks: Promise<unknown>[] = [];
         if (Sequencer?.EffectManager?.endEffects) {
             try {
                 const idsToEnd = new Set([
@@ -666,13 +667,13 @@ export class BaseCrosshairShape {
                 ].filter(Boolean));
 
                 for (const name of idsToEnd) {
-                    Sequencer.EffectManager.endEffects({ name });
-                    Sequencer.EffectManager.endEffects({ name: `${name}-line` });
-                    Sequencer.EffectManager.endEffects({ name: `${name}-icon` });
+                    endTasks.push(Promise.resolve(Sequencer.EffectManager.endEffects({ name })));
+                    endTasks.push(Promise.resolve(Sequencer.EffectManager.endEffects({ name: `${name}-line` })));
+                    endTasks.push(Promise.resolve(Sequencer.EffectManager.endEffects({ name: `${name}-icon` })));
                     if (this.token) {
-                        Sequencer.EffectManager.endEffects({ name, object: this.token });
-                        Sequencer.EffectManager.endEffects({ name: `${name}-line`, object: this.token });
-                        Sequencer.EffectManager.endEffects({ name: `${name}-icon`, object: this.token });
+                        endTasks.push(Promise.resolve(Sequencer.EffectManager.endEffects({ name, object: this.token })));
+                        endTasks.push(Promise.resolve(Sequencer.EffectManager.endEffects({ name: `${name}-line`, object: this.token })));
+                        endTasks.push(Promise.resolve(Sequencer.EffectManager.endEffects({ name: `${name}-icon`, object: this.token })));
                     }
                 }
             } catch (e) {
@@ -680,6 +681,11 @@ export class BaseCrosshairShape {
             }
         }
         resolveCrosshairPlacement(this, this.config, ...extraArgs);
+        if (endTasks.length > 0) {
+            await Promise.all(endTasks).catch((e) => {
+                log.debug("BaseCrosshairShape.onPlacedCallback | Exception awaiting Sequencer effect teardown:", e);
+            });
+        }
     }
 
     /**

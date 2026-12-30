@@ -1,5 +1,6 @@
 import { adapter } from './adapter/index.js';
 import './crosshair/index.js';
+import { PersistedAnimationManager } from './crosshair/persistedAnimationManager.js';
 import { log } from './lib/logger.js';
 import { registerModuleSettings } from './settings.js';
 import { MODULE_ID, MODULE_NAME } from './lib/constants.js';
@@ -72,6 +73,7 @@ Hooks.once('ready', () => {
     adapter.socket.on(adapter.handleSocketMessage);
     Hooks.on('canvasReady', () => {
         adapter.crosshair.remote.clear();
+        PersistedAnimationManager.clearState();
     });
     Hooks.on('userConnected', (user, connected) => {
         if (!connected && user?.id) {

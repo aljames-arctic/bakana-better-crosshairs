@@ -13,9 +13,11 @@ export function resolveCircleAsset(pathOrKey: string | null | undefined, size = 
     if (key.startsWith("eskie.crosshair.circle.fantasy_01")) {
         const [eskie, crosshair, shape, genre, COLOR] = key.split(".");
         const color = COLOR ?? "white";
-        if (size <= 10) return closest(`eskie.crosshair.circle.fantasy_01.${color}.no_base.radius_10ft`);
-        if (size <= 20) return closest(`eskie.crosshair.circle.fantasy_01.${color}.no_base.radius_20ft`);
-        if (size <= 30) return closest(`eskie.crosshair.circle.fantasy_01.${color}.no_base.radius_30ft`);
+        const numSize = Number(size);
+        const roundedSize = Number.isFinite(numSize) && numSize > 0 ? Math.round(numSize) : 10;
+        if (roundedSize <= 10) return closest(`eskie.crosshair.circle.fantasy_01.${color}.no_base.radius_10ft`);
+        if (roundedSize <= 20) return closest(`eskie.crosshair.circle.fantasy_01.${color}.no_base.radius_20ft`);
+        if (roundedSize <= 30) return closest(`eskie.crosshair.circle.fantasy_01.${color}.no_base.radius_30ft`);
         return closest(`eskie.crosshair.circle.fantasy_01.${color}.no_base.radius_60ft`);
     }
     return closest(key);
